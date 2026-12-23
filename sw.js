@@ -1,4 +1,4 @@
-const CACHE_NAME = "plateroster-cache-v1";
+const CACHE_NAME = "plateroster-cache-v4";
 const APP_ASSETS = [
   "./",
   "./index.html",

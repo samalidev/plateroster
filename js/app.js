@@ -124,6 +124,7 @@
     const bodyEl = document.getElementById("modal-body");
 
     titleEl.textContent = title;
+    bodyEl.className = "modal-body";
     bodyEl.innerHTML = "";
     renderBodyFn(bodyEl);
     backdrop.hidden = false;
@@ -131,8 +132,10 @@
 
   function closeModal() {
     const backdrop = document.getElementById("modal-backdrop");
+    const bodyEl = document.getElementById("modal-body");
     backdrop.hidden = true;
-    document.getElementById("modal-body").innerHTML = "";
+    bodyEl.className = "modal-body";
+    bodyEl.innerHTML = "";
   }
 
   function switchTab(tab) {
@@ -939,15 +942,18 @@
           `
           : "";
 
+      body.classList.add("picker-body");
       body.innerHTML = `
-        <div class="form-stack">
+        <div class="picker-top">
           ${profileFieldHtml}
 
-          <div class="picker-search-row">
-            <div class="search-box">
-              <input type="search" id="picker-search" placeholder="Search saved meals or type a quick meal..." />
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="picker-queue-custom" hidden>+ Queue</button>
+          <div class="search-box">
+            <input type="search" id="picker-search" placeholder="Search saved meals or type a quick meal..." />
+          </div>
+
+          <div class="picker-quick-bar" id="picker-quick-bar" hidden>
+            <button type="button" class="btn btn-primary btn-sm" id="picker-quick-add-now"></button>
+            <button type="button" class="btn btn-secondary btn-sm" id="picker-queue-custom">+ Queue</button>
           </div>
 
           <div class="selected-chips" id="picker-selected-chips" hidden></div>
@@ -967,16 +973,18 @@
             </label>
           </div>
 
-          <div class="picker-list" id="picker-list"></div>
-
-          <div class="form-actions" style="justify-content: space-between; align-items: center;">
-            <button type="button" class="btn btn-soft btn-sm" id="picker-create-meal">+ Create New Meal</button>
+          <div class="picker-actions-top">
+            <button type="button" class="btn btn-soft btn-sm" id="picker-create-meal">+ New Meal</button>
             <button type="button" class="btn btn-primary" id="picker-confirm-btn" disabled>Select meals</button>
           </div>
         </div>
+
+        <div class="picker-list" id="picker-list"></div>
       `;
 
       const searchInput = body.querySelector("#picker-search");
+      const quickBar = body.querySelector("#picker-quick-bar");
+      const quickAddNowBtn = body.querySelector("#picker-quick-add-now");
       const queueCustomBtn = body.querySelector("#picker-queue-custom");
       const chipsEl = body.querySelector("#picker-selected-chips");
       const listEl = body.querySelector("#picker-list");
@@ -1035,8 +1043,16 @@
           .filter((m) => !m.profileIds || !m.profileIds.length || m.profileIds.some((pid) => targetIds.includes(pid)));
 
         const exactMatch = q && profileMeals.some((m) => m.name.toLowerCase() === qLower);
-        queueCustomBtn.hidden = !q || exactMatch;
-        queueCustomBtn.textContent = `+ Add "${q}"`;
+        const showQuick = Boolean(q && !exactMatch);
+        quickBar.hidden = !showQuick;
+        if (showQuick) {
+          const mode = getMode();
+          const hasExistingSelection = selectedMealIds.size + customQueue.length > 0;
+          quickAddNowBtn.hidden = hasExistingSelection;
+          quickAddNowBtn.textContent =
+            mode === "option" ? `Add "${q}" as Option` : `Add "${q}" to ${slotLabel}`;
+          queueCustomBtn.textContent = hasExistingSelection ? `+ Add "${q}" to selection` : "+ Queue";
+        }
 
         let meals = profileMeals.map((m) => ({
           meal: m,
@@ -1093,7 +1109,10 @@
       }
 
       body.querySelectorAll('input[name="picker-mode"]').forEach((radio) => {
-        radio.addEventListener("change", updateSelectionUI);
+        radio.addEventListener("change", () => {
+          renderPickerList();
+          updateSelectionUI();
+        });
       });
 
       listEl.addEventListener("click", (e) => {
@@ -1104,6 +1123,9 @@
           selectedMealIds.delete(mealId);
         } else {
           selectedMealIds.add(mealId);
+          if (searchInput.value.trim()) {
+            searchInput.value = "";
+          }
         }
         renderPickerList();
       });
@@ -1121,6 +1143,35 @@
           customQueue.splice(idx, 1);
           updateSelectionUI();
         }
+      });
+
+      quickAddNowBtn.addEventListener("click", () => {
+        const customName = searchInput.value.trim();
+        if (!customName) return;
+        const mode = getMode();
+        const eaten = mode === "eaten";
+        const kind = mode === "option" ? "option" : "meal";
+        const profileSelect = body.querySelector("#picker-profile-select");
+        const targetProfileIds =
+          profileSelect && profileSelect.value === "__all__"
+            ? visibleProfileIds
+            : [profileSelect ? profileSelect.value : visibleProfileIds[0]];
+
+        const items = targetProfileIds.map((profileId) => ({
+          date: dateKey,
+          slot,
+          profileId,
+          customName,
+          eaten,
+          kind
+        }));
+        store.addPlanEntries(items);
+        closeModal();
+        showToast(
+          mode === "option"
+            ? `Added "${customName}" as option for ${formatDayHeader(dateKey)} ${slotLabel}`
+            : `Added "${customName}" to ${formatDayHeader(dateKey)} ${slotLabel}`
+        );
       });
 
       queueCustomBtn.addEventListener("click", () => {
@@ -2261,7 +2312,17 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
+  function initVisualViewport() {
+    if (!window.visualViewport) return;
+    const update = () => {
+      document.documentElement.style.setProperty("--vvh", `${Math.round(window.visualViewport.height)}px`);
+    };
+    update();
+    window.visualViewport.addEventListener("resize", update);
+  }
+
   initTheme();
+  initVisualViewport();
   bindEvents();
   render();
   updateSyncIndicator();
