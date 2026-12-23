@@ -1,0 +1,17 @@
+{
+  "name": "PlateRoster — Family Meal Rotation",
+  "short_name": "PlateRoster",
+  "description": "Plan lunch and dinner, track when you last had each meal, and manage your groceries.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#faf8f5",
+  "theme_color": "#2d6a4f",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
