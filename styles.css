@@ -1377,7 +1377,7 @@ button {
   background: var(--surface);
   width: 100%;
   max-width: 540px;
-  max-height: 90dvh;
+  max-height: calc(var(--vvh, 90dvh) - 16px);
   border-radius: 18px 18px 0 0;
   box-shadow: var(--shadow-md);
   display: flex;
@@ -1391,6 +1391,7 @@ button {
   justify-content: space-between;
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -1401,6 +1402,46 @@ button {
 .modal-body {
   padding: 16px 18px 22px;
   overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.modal-body.picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+}
+
+.picker-top {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.picker-quick-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.picker-quick-bar .btn-primary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picker-actions-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
 }
 
 .form-stack {
@@ -1471,8 +1512,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 10px;
-  max-height: 46dvh;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
 }
 
